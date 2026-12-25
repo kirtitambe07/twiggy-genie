@@ -1,4 +1,4 @@
-// lib/rules.ts : every safety decision lives here. No LLM, no database.
+﻿// lib/rules.ts : every safety decision lives here. No LLM, no database.
 import { createHash, randomUUID } from "crypto";
 
 export type Diet = "veg" | "jain" | "eggetarian" | "nonveg";
@@ -30,7 +30,7 @@ export function violations(u: User, d: Dish, extraAllergens: string[] = []) {
 
 export function isOpen(r: Restaurant, now = new Date()) {
   if (!r.is_open) return false;
-  const t = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  const t = process.env.DEMO_TIME || new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
   const [from, to] = r.open_hours.split("-");
   return from < to ? t >= from && t < to : t >= from || t < to; // handles 18:00-02:00
 }
@@ -82,3 +82,4 @@ export function confirmationError(c: Confirmation | undefined, u: User, lines: L
   if (c.needs_high_value_ok && !highValueOk) return "order is above ₹2000, ask the user again";
   return null;
 }
+
