@@ -30,10 +30,11 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: google(process.env.GEMINI_MODEL ?? "gemini-flash-latest"),
-    instructions, tools, stopWhen: isStepCount(8),
+    instructions, tools, stopWhen: isStepCount(8), maxRetries: 1, abortSignal: AbortSignal.timeout(45_000),
     messages: await convertToModelMessages(messages),
     onEnd: () => mcp.close(),
   });
   return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
 }
+
 
