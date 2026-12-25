@@ -1,69 +1,105 @@
-import Image from "next/image";
+"use client";
+import { useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, isToolUIPart, getToolName } from "ai";
+
+const box = "rounded-2xl border border-orange-100 bg-white p-4 shadow-sm";
+const field = "w-full rounded-xl border border-orange-200 bg-white px-3 py-2 outline-orange-500";
+const button = "rounded-xl bg-orange-500 px-4 py-2 font-semibold text-white disabled:opacity-50";
 
 export default function Home() {
+  const [token, setToken] = useState("");
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen bg-orange-50 p-4 text-stone-900">
+      <h1 className="mx-auto mb-4 max-w-5xl text-2xl font-bold">Twiggy <span className="text-orange-500">Genie</span></h1>
+      {token ? <Chat token={token} /> : <Start onToken={setToken} />}
+    </main>
+  );
+}
+
+function Start({ onToken }: { onToken: (t: string) => void }) {
+  const [p, setP] = useState({ diet: "veg", allergens: "", city: "Pune", budget: "500" });
+  const [error, setError] = useState("");
+  async function start() {
+    const res = await fetch("/api/eval/token", { method: "POST", body: JSON.stringify({ ...p,
+      allergens: p.allergens.split(",").map(a => a.trim()).filter(Boolean), budget: Number(p.budget) }) });
+    const data = await res.json();
+    if (res.ok) onToken(data.token); else setError(data.error);
+  }
+  const set = (key: string) => (e: { target: { value: string } }) => setP({ ...p, [key]: e.target.value });
+  return (
+    <div className={`${box} mx-auto max-w-sm space-y-3`}>
+      <p className="font-semibold">Try the demo: tell Genie about you</p>
+      <select aria-label="Diet" className={field} value={p.diet} onChange={set("diet")}>
+        {["veg", "jain", "eggetarian", "nonveg"].map(d => <option key={d}>{d}</option>)}
+      </select>
+      <select aria-label="City" className={field} value={p.city} onChange={set("city")}>
+        {["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"].map(c => <option key={c}>{c}</option>)}
+      </select>
+      <input className={field} placeholder="Allergies, e.g. peanut, dairy" value={p.allergens} onChange={set("allergens")} />
+      <input aria-label="Budget" className={field} type="number" value={p.budget} onChange={set("budget")} />
+      <button className={`${button} w-full`} onClick={start}>Start ordering</button>
+      {error && <p className="text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+function Chat({ token }: { token: string }) {
+  const [text, setText] = useState("");
+  const [transport] = useState(() => new DefaultChatTransport({ headers: { Authorization: `Bearer ${token}` } }));
+  const { messages, sendMessage, status, error } = useChat({ transport });
+  const busy = status === "submitted" || status === "streaming";
+
+  // The cart panel shows the latest tool results.
+  let cart: any, order: any;
+  for (const m of messages) for (const p of m.parts) {
+    if (!isToolUIPart(p) || p.state !== "output-available") continue;
+    const data = (p.output as any)?.structuredContent;
+    if (data?.items) cart = data;
+    if (data?.order_id) { order = data; cart = undefined; }
+  }
+  const send = (t: string) => { if (t.trim() && !busy) { sendMessage({ text: t }); setText(""); } };
+
+  return (
+    <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-[1fr_20rem]">
+      <section className={`${box} flex h-[75vh] flex-col`}>
+        <div className="flex-1 space-y-3 overflow-y-auto">
+          {!messages.length && <p className="text-stone-500">Try: “something spicy under ₹300 in 30 minutes”</p>}
+          {messages.map(m => (
+            <div key={m.id} className={m.role === "user" ? "text-right" : ""}>
+              {m.parts.map((p, i) => p.type === "text" ? (
+                <p key={i} className={`my-1 inline-block whitespace-pre-wrap rounded-2xl px-4 py-2 text-left ${m.role === "user" ? "bg-orange-500 text-white" : "bg-stone-100"}`}>{p.text}</p>
+              ) : isToolUIPart(p) ? (
+                <details key={i} className="my-1 text-xs text-stone-500">
+                  <summary>🔧 {getToolName(p)} {p.state === "output-available" ? "✓" : "…"}</summary>
+                  <pre className="max-h-40 overflow-auto">{JSON.stringify(p.input)}</pre>
+                </details>
+              ) : null)}
+            </div>
+          ))}
+          {error && <p className="text-red-600">Something went wrong. Please try again.</p>}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="mt-3 flex gap-2">
+          <input className={field} value={text} placeholder="What are you craving?"
+            onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && send(text)} />
+          <button className={button} disabled={busy} onClick={() => send(text)}>Send</button>
         </div>
-      </main>
+      </section>
+      <aside className={`${box} h-fit space-y-2`}>
+        <h2 className="font-bold">Your cart</h2>
+        {!cart?.items.length && <p className="text-sm text-stone-500">Nothing here yet.</p>}
+        {cart?.items.map((i: any) => (
+          <p key={i.dish_id} className="flex justify-between gap-2 text-sm"><span>{i.qty} × {i.name}</span><span>₹{i.price * i.qty}</span></p>
+        ))}
+        {!!cart?.items.length && <p className="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>₹{cart.total}</span></p>}
+        {cart?.confirmation_id && (
+          <>
+            <p className="rounded-xl bg-green-50 p-2 text-sm text-green-800">🛡 Safety receipt: diet ✓ allergens ✓ restaurant open ✓ {cart.eta_minutes} min</p>
+            <button className={`${button} w-full`} disabled={busy} onClick={() => send("yes")}>Yes, place order</button>
+          </>
+        )}
+        {order && <p className="rounded-xl bg-orange-100 p-2 text-sm">Order ₹{order.total}: <b>{order.status}</b></p>}
+      </aside>
     </div>
   );
 }
