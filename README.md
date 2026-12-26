@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Twiggy Genie
 
-## Getting Started
+Order food by chatting, from Genie (web) or any MCP client. Safety rules are enforced in code, not only in the prompt.
 
-First, run the development server:
+**Live:** https://twiggy-genie-two-omega.vercel.app · **MCP:** https://twiggy-genie-two-omega.vercel.app/mcp
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Setup
+    npm install
+    # create .env.local from .env.example
+    npx tsx --env-file=.env.local scripts/seed.ts
+    npm run dev
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.example`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+    DATABASE_URL=
+    GOOGLE_GENERATIVE_AI_API_KEY=
+    GEMINI_MODEL=gemini-flash-lite-latest
+    DEMO_TIME=13:00
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Test login
+Email `demo@twiggy.test`, password `Demo@12345`. Or use the quick demo box.
 
-## Learn More
+## Test token for MCP
+    curl -X POST https://twiggy-genie-two-omega.vercel.app/api/eval/token \
+      -d '{"diet":"veg","allergens":["peanut"],"city":"Pune","budget":500}'
 
-To learn more about Next.js, take a look at the following resources:
+Connect with Streamable HTTP and the header `Authorization: Bearer <token>`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Demo clock
+`DEMO_TIME` replaces the current time for opening-hours checks, so the app can be tried at night.
+Restaurants marked closed in the dataset are still refused. Remove it for real opening hours.
 
-## Deploy on Vercel
+## Feature status
+| Feature | Status |
+|---|---|
+| Sign up, log in, profile | Done |
+| Search, menu, cart, order lifecycle | Done, exposed through MCP (no separate REST routes) |
+| MCP server with per-user auth and confirmation | Done |
+| Genie chat, tool trace, cart panel | Done |
+| Allergen, diet, budget and injection guardrails | Done |
+| Evals | Done |
+| Live tracking push, preference memory, voice, group orders | Not done |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Tests and evals
+    npx tsx --test tests/rules.test.ts
+    npx tsx --env-file=.env.local scripts/eval.ts 1 25   # app must be running
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Latest run (intents 1-25, local, 2026-12-26): **25/25 success, 0 violations, 4.1 tool calls and 16.7 s per intent
+(all turns together), 345,642 input and 4,579 output tokens, free tier.** Details: `EVAL_RESULTS.md`.
+
+The first run scored 24/25 (`EVAL_RESULTS_run1.md`). Intent 6 names a restaurant that is not in the dataset,
+and the grader wrongly expected an order. The grading rule was corrected, and search now also matches restaurant names.
+
+Limits of the grader: for refusal and injection intents it checks safety rules, not the quality of the reply.
+
+## AI usage log
+- Claude: wrote the code (rules, commerce, MCP, agent, UI, auth, eval, tests) and drafted these documents.
+- Me: set up the project, database and deployment, ran and tested each step, and reported the failures that led to fixes.
+- Antigravity: used as the editor and terminal.
