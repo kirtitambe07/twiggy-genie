@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 import { useState } from "react";
+import Auth from "./Auth";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, isToolUIPart, getToolName } from "ai";
 
@@ -12,7 +13,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-orange-50 p-4 text-stone-900">
       <h1 className="mx-auto mb-4 max-w-5xl text-2xl font-bold">Twiggy <span className="text-orange-500">Genie</span></h1>
-      {token ? <Chat token={token} /> : <Start onToken={setToken} />}
+      {token ? <Chat token={token} /> : <><Auth onToken={setToken} /><Start onToken={setToken} /></>}
     </main>
   );
 }
@@ -103,3 +104,4 @@ function Chat({ token }: { token: string }) {
     </div>
   );
 }
+
