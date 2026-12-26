@@ -2,10 +2,11 @@
 
 ```mermaid
 flowchart LR
-  UI[Chat UI + cart] --> A[/api/chat agent/]
-  A -->|MCP + bearer token| M[/mcp server/]
+  UI[Chat UI + cart] --> A["/api/chat agent"]
+  A -->|MCP + bearer token| M["/mcp server"]
   C[Any MCP client] -->|bearer token| M
   M --> S[commerce.ts]
+  H[HTTP clients] -->|bearer token| P["/api/shop"] --> S
   S --> R[rules.ts]
   S --> DB[(Neon Postgres)]
   A --> L[Gemini]
@@ -36,4 +37,5 @@ One Next.js app on Vercel. Genie uses the same MCP tools as outside clients.
 - Delivery address is the city centre of the dataset's restaurants; ETA assumes 20 km/h.
 - The model sees chat history sent by the browser; the server still validates every order.
 - Free-tier model limits can cause failed replies.
+
 
