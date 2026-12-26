@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 ```mermaid
 flowchart LR
@@ -29,10 +29,11 @@ One Next.js app on Vercel. Genie uses the same MCP tools as outside clients.
 5. The user is always taken from the token, never from tool input.
 
 ## Trade-offs
-- One app is quick to deploy, but the commerce logic has no separate REST API.
+- One app is quick to deploy, and MCP and the REST routes share the same commerce logic.
 - Order status is calculated from elapsed time (one step per minute), so no background worker is needed.
 - The second confirmation for large orders is enforced by Genie's tool gate. An outside MCP client must send
   high_value_ok, and the server cannot prove that a person said yes.
 - Delivery address is the city centre of the dataset's restaurants; ETA assumes 20 km/h.
 - The model sees chat history sent by the browser; the server still validates every order.
 - Free-tier model limits can cause failed replies.
+
