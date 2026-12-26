@@ -18,7 +18,7 @@ export async function search(u: User, f: Filters) {
   const has = (text: string, part?: string) => !part || text.toLowerCase().includes(part.toLowerCase());
   return rows
     .filter((d: any) => rules.isOpen(d) && !rules.violations(u, d, f.exclude_allergens).length
-      && has(d.name, f.query) && has(d.cuisine, f.cuisine) && (!f.veg_only || d.veg_type === "veg")
+      && has(d.name + " " + d.restaurant, f.query) && has(d.cuisine, f.cuisine) && (!f.veg_only || d.veg_type === "veg")
       && d.price <= (f.max_price ?? Infinity) && d.rating >= (f.min_rating ?? 0))
     .map((d: any) => ({ dish_id: d.id, name: d.name, restaurant_id: d.restaurant_id, restaurant: d.restaurant,
       price: d.price, rating: d.rating, spice_level: d.spice_level, eta_minutes: rules.etaMinutes(u, d, d.prep_minutes) }))
@@ -116,4 +116,5 @@ export async function cancel(u: User, orderId: string) {
   await sql`update orders set cancelled_at = now() where id::text = ${orderId} and user_id = ${u.id}`;
   return track(u, orderId);
 }
+
 

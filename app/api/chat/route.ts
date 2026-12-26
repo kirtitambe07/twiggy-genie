@@ -48,7 +48,8 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(messages),
     onEnd: () => mcp.close(),
   });
-  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream, messageMetadata: ({ part }) => part.type === "finish" ? { tokens: part.totalUsage } : undefined }) });
 }
+
 
 
