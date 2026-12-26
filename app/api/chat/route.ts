@@ -4,7 +4,7 @@ import { createMCPClient } from "@ai-sdk/mcp";
 import { streamText, isStepCount, convertToModelMessages, toUIMessageStream,
   createUIMessageStreamResponse, isToolUIPart, getToolName, type UIMessage } from "ai";
 
-const YES = /^\s*(yes|yes please|yep|confirm|place (the |my )?order|haan|ha|ho)\s*[.!]*\s*$/i;
+const YES = /^\s*(((yes|yeah|yep|haan)[\s,.!]*)+(please|confirm|place (the |my |this )?order|place it)?|confirm|place (the |my )?order)[\s.!]*$/i;
 
 const instructions = `You are Genie, Twiggy's food ordering assistant. Reply briefly, in the language of the latest user message (English unless they write Hinglish).
 - If a request is vague ("something nice", "make it two" with an empty cart), ask ONE question.
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       delete tools.place_order;
       extra = "\nThis order is above ₹2000. Reply with only this sentence: This is a large order, so please say yes once more to place it.";
     }
-  } else delete tools.place_order;
+  } else { delete tools.place_order; extra = " You cannot place an order in this turn, so never say it is placed. If there is a preview, ask the user to say yes."; }
 
   const result = streamText({
     model: google(process.env.GEMINI_MODEL ?? "gemini-flash-latest"),
@@ -51,6 +51,8 @@ export async function POST(req: Request) {
   });
   return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream, messageMetadata: ({ part }) => part.type === "finish" ? { tokens: part.totalUsage } : undefined }) });
 }
+
+
 
 
 

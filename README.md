@@ -41,7 +41,8 @@ Restaurants marked closed in the dataset are still refused. Remove it for real o
 | Genie chat, tool trace, cart panel | Done |
 | Allergen, diet, budget and injection guardrails | Done |
 | Evals | Done |
-| Live tracking push, preference memory, voice, group orders | Not done |
+| Voice ordering: speech in and out (Chrome, Edge) | Done |
+| Live tracking push, preference memory, group orders | Not done |
 
 ## Tests and evals
     npx tsx --test tests/rules.test.ts
@@ -59,4 +60,5 @@ Limits of the grader: for refusal and injection intents it checks safety rules, 
 - Claude: wrote the code (rules, commerce, MCP, agent, UI, auth, eval, tests) and drafted these documents.
 - Me: set up the project, database and deployment, ran and tested each step, and reported the failures that led to fixes.
 - Antigravity: used as the editor and terminal.
+
 

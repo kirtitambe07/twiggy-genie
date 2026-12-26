@@ -1,6 +1,7 @@
 ﻿"use client";
 import { useState } from "react";
 import Auth from "./Auth";
+import Voice from "./Voice";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, isToolUIPart, getToolName } from "ai";
 
@@ -83,7 +84,7 @@ function Chat({ token }: { token: string }) {
         <div className="mt-3 flex gap-2">
           <input className={field} value={text} placeholder="What are you craving?"
             onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && send(text)} />
-          <button className={button} disabled={busy} onClick={() => send(text)}>Send</button>
+          <button className={button} disabled={busy} onClick={() => send(text)}>Send</button><Voice onText={send} disabled={busy} reply={busy || messages.at(-1)?.role !== "assistant" ? "" : messages.at(-1)!.parts.map(p => p.type === "text" ? p.text : "").join("")} />
         </div>
       </section>
       <aside className={`${box} h-fit space-y-2`}>
@@ -104,4 +105,5 @@ function Chat({ token }: { token: string }) {
     </div>
   );
 }
+
 
